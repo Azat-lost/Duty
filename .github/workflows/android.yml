@@ -26,8 +26,8 @@ jobs:
           python3 -B -I tests/check.py
       - name: Build signed debug APKs and audit permissions
         run: bash scripts/ci-android.sh
-      - name: Save a private prerelease for the initial handoff or an explicit manual run
-        if: github.ref == 'refs/heads/main' && (github.run_number == 2 || inputs.publish_debug == true)
+      - name: Save a private prerelease for the requested build or an explicit manual run
+        if: github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, '[apk] ') || inputs.publish_debug == true)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

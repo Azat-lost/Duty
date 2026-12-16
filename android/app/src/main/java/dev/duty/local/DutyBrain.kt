@@ -15,7 +15,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** LiteRT-LM 0.16.1. Serialize open, answer and close on one worker. Only cancel is cross-thread. */
+/** LiteRT-LM 0.19.1. Serialize open, answer and close on one worker. Only cancel is cross-thread. */
 class DutyBrain : AutoCloseable {
     private var engine: Engine? = null
     @Volatile private var active: AtomicBoolean? = null
@@ -28,14 +28,33 @@ class DutyBrain : AutoCloseable {
         require(model.isFile && model.length() > 0) { "Файл модели не найден." }
         require(cache.isDirectory || cache.mkdirs()) { "Не удалось создать каталог кеша." }
         close()
-        val next = Engine(EngineConfig(
-            modelPath = model.absolutePath,
-            backend = Backend.CPU(),
-            maxNumTokens = 4096,
-            cacheDir = cache.absolutePath
-        ))
-        next.initialize()
-        engine = next
+        // Keep the verified model and backend identical across both attempts.
+        // Avoid persistent native cache on the second attempt after an init failure.
+        fun initialize(threads: Int, context: Int, path: String): Engine {
+            val next = Engine(EngineConfig(
+                modelPath = model.absolutePath,
+                backend = Backend.CPU(threadCount = threads),
+                maxNumTokens = context,
+                cacheDir = path
+            ))
+            try {
+                next.initialize()
+                return next
+            } catch (e: Exception) {
+                if (BuildConfig.DEBUG) {
+                    // Only startup diagnostics, before any prompt or dialog has been provided.
+                    android.util.Log.e("DutyLocal", "Engine init ctx=$context, threads=$threads: " +
+                        e.message.orEmpty().replace(model.absolutePath, "<model>").take(1600))
+                }
+                throw e
+            }
+        }
+        engine = try {
+            initialize(2, 4096, cache.absolutePath)
+        } catch (e: Exception) {
+            if (e.javaClass.simpleName != "LiteRtLmJniException") throw e
+            initialize(1, 2048, ":nocache")
+        }
     }
 
     fun cancel() { active?.set(true) }

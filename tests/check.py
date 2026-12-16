@@ -23,7 +23,7 @@ config=read(Path('android/app/build.gradle.kts'))
 model=read(src/'ModelFile.java')
 br=read(src/'DutyBrain.kt')
 assert 'automaticToolCalling = false' in br and 'tools = emptyList()' in br
-assert 'com.google.ai.edge.litertlm:litertlm-android:0.16.1' in config
+assert 'com.google.ai.edge.litertlm:litertlm-android:0.19.1' in config
 assert 'WebView' not in ''.join(read(f) for f in src.iterdir())
 for f in [model,read(scripts/'deploy.py'),read(scripts/'fetch_model.py')]:
     assert '2481831936' in f.replace('_','') and '3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415' in f
