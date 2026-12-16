@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+test "$GITHUB_ACTIONS" = true
+test "$RUNNER_OS" = Linux
+test "$GITHUB_REPOSITORY" = Azat-lost/Duty
+(
+  cd incoming
+  sha256sum -c SHA256.txt
+  unzip -q Duty-checks.zip
+  sha256sum -c SHA256SUMS.txt
+  test "$(cat verification/source.txt)" = de9143b22c3bac0036ace231f71cd71266b9a7e3
+  for f in Duty-0.1-debug.apk test/Duty-tests.apk; do
+    "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$f"
+  done
+)
+apk=android/app/build/outputs/apk/debug/app-debug.apk
+probe=android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+install -D -m 600 incoming/Duty-0.1-debug.apk "$apk"
+install -D -m 600 incoming/test/Duty-tests.apk "$probe"
+python3 -I scripts/avd.py --apk "$apk" --inspect-only
+export ANDROID_AVD_HOME="$RUNNER_TEMP/DutyAVD"
+mkdir "$ANDROID_AVD_HOME"
+name="Duty35_$(openssl rand -hex 5)"
+avdmanager create avd -n "$name" -k 'system-images;android-35;google_apis;x86_64' -d pixel_6 </dev/null
+cfg="$ANDROID_AVD_HOME/$name.avd/config.ini"
+sed -i -E '/^(disk.dataPartition.size|hw.ramSize|hw.lcd.width|hw.lcd.height|hw.lcd.density)[ =]/d' "$cfg"
+printf '\ndisk.dataPartition.size=9G\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1440\nhw.lcd.density=300\n' >> "$cfg"
+adb start-server
+"$ANDROID_HOME/emulator/emulator" -avd "$name" -port 5554 -accel on -cores 2 -memory 5120 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/guest.log" 2>&1 &
+pid=$!
+serial=emulator-5554
+a() { adb -s "$serial" "$@"; }
+finish() {
+  set +e
+  tail -15 "$RUNNER_TEMP/guest.log"
+  if kill -0 "$pid" 2>/dev/null; then
+    a logcat -d -s DutyLocal AndroidRuntime libc LiteRT-LM | tail -40
+    a shell dumpsys connectivity | grep -i 'active default network'
+    a shell dumpsys window | grep 'mCurrentFocus' | head -2
+    a shell uiautomator dump /data/local/tmp/duty-final.xml >/dev/null
+    a exec-out cat /data/local/tmp/duty-final.xml | python3 -c 'import sys,xml.etree.ElementTree as E; print([(v.get("content-desc"),v.get("text","")[:300]) for v in E.fromstring(sys.stdin.buffer.read()).iter("node") if v.get("package")=="dev.duty.local"])'
+    a emu kill
+  fi
+  find run -name russian.txt -exec cat {} \; 2>/dev/null
+  find run -name summary.json -exec cat {} \; 2>/dev/null
+  return 0
+}
+trap finish EXIT
+for i in {1..120}; do
+  kill -0 "$pid"
+  if [ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+  sleep 3
+done
+a emu avd name | grep -Fx "$name"
+a shell getprop ro.build.version.sdk
+a shell df -h /data
+a shell wm dismiss-keyguard
+a shell settings put system screen_off_timeout 1500000
+a shell cmd connectivity airplane-mode enable
+a shell svc wifi disable
+a shell svc data disable
+a install -t "$apk"
+a shell am start -W -n dev.duty.local/.MainActivity
+sleep 4
+a shell uiautomator dump /data/local/tmp/start.xml
+a exec-out cat /data/local/tmp/start.xml > "$RUNNER_TEMP/start.xml"
+grep -q 'duty_import' "$RUNNER_TEMP/start.xml"
+echo 'PASS native model picker shown on clean Android'
+a shell am force-stop dev.duty.local
+python3 -I scripts/fetch_model.py --verify-only
+timeout 780 python3 -B -I scripts/trial.py --serial "$serial" --synthetic-only --update-duty

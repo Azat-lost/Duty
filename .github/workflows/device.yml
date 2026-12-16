@@ -1,0 +1,68 @@
+name: Duty device lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/device.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check PowerShell, Java, Gradle, Android SDK and host tests on Windows
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          & .\scripts\check-kit.ps1
+          Get-ChildItem scripts\*.ps1 | ForEach-Object {
+            $errs = $null
+            $tokens = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errs)
+            if ($errs.Count -gt 0) { throw $errs[0] }
+          }
+          & .\scripts\setup-windows.ps1 -CompileSdk 36 -JdkHome $env:JAVA_HOME_17_X64 -SdkRoot $env:ANDROID_HOME
+          python -B -I tests/check.py
+          if ($LASTEXITCODE -ne 0) { throw 'Host tests failed' }
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Start clean test environment and check model
+        id: weights
+        continue-on-error: true
+        run: |
+          sha256sum --quiet -c SHA256SUMS.txt
+          df -h .
+          free -h
+          python3 -I scripts/fetch_model.py
+          python3 -I scripts/fetch_model.py --verify-only
+      - name: Provision disposable Android SDK image
+        run: |
+          set -eu
+          test -e /dev/kvm
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          sdkmanager --install 'system-images;android-35;google_apis;x86_64' </dev/null
+      - name: Fetch the exact private release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=duty-0.1-debug-2
+          for i in {1..35}; do
+            rev=$(gh release view "$tag" --json targetCommitish --jq '.targetCommitish' 2>/dev/null || true)
+            if [ "$rev" = 'de9143b22c3bac0036ace231f71cd71266b9a7e3' ]; then break; fi
+            sleep 10
+          done
+          test "$rev" = 'de9143b22c3bac0036ace231f71cd71266b9a7e3'
+          gh release download "$tag" -D incoming -p Duty-0.1-debug.apk -p Duty-checks.zip -p SHA256.txt
+      - name: Install on Android, test chat in airplane mode and inspect Russian output
+        run: bash scripts/device-ci.sh
