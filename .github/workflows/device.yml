@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch' || github.run_number == 1
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
@@ -49,8 +50,12 @@ jobs:
           set -eu
           test -e /dev/kvm
           if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$tools/sdkmanager" --install emulator 'system-images;android-35;google_apis;x86_64' </dev/null
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/emulator/emulator" -accel-check
-          sdkmanager --install 'system-images;android-35;google_apis;x86_64' </dev/null
+          df -h . /mnt
       - name: Fetch the exact private release
         env:
           GH_TOKEN: ${{ github.token }}

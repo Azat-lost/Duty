@@ -19,14 +19,18 @@ install -D -m 600 incoming/Duty-0.1-debug.apk "$apk"
 install -D -m 600 incoming/test/Duty-tests.apk "$probe"
 python3 -I scripts/avd.py --apk "$apk" --inspect-only
 export ANDROID_AVD_HOME="$RUNNER_TEMP/DutyAVD"
-mkdir "$ANDROID_AVD_HOME"
+if [ -w /mnt ] && [ "$(df -Pk /mnt | tail -1 | awk '{print $4}')" -gt 8500000 ]; then
+  ANDROID_AVD_HOME=$(mktemp -d /mnt/avd-XXXXXXXX)
+else
+  mkdir "$ANDROID_AVD_HOME"
+fi
 name="Duty35_$(openssl rand -hex 5)"
 avdmanager create avd -n "$name" -k 'system-images;android-35;google_apis;x86_64' -d pixel_6 </dev/null
 cfg="$ANDROID_AVD_HOME/$name.avd/config.ini"
 sed -i -E '/^(disk.dataPartition.size|hw.ramSize|hw.lcd.width|hw.lcd.height|hw.lcd.density)[ =]/d' "$cfg"
 printf '\ndisk.dataPartition.size=9G\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1440\nhw.lcd.density=300\n' >> "$cfg"
 adb start-server
-"$ANDROID_HOME/emulator/emulator" -avd "$name" -port 5554 -accel on -cores 2 -memory 5120 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/guest.log" 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd "$name" -port 5554 -accel on -cores 2 -memory 5120 -no-window -no-metrics -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none -camera-front none > "$RUNNER_TEMP/guest.log" 2>&1 &
 pid=$!
 serial=emulator-5554
 a() { adb -s "$serial" "$@"; }
