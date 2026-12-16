@@ -1,0 +1,29 @@
+Linux host only. Synthetic fixtures. NOT an Android or real LLM test.
+Command: python -B -I tests/check.py
+Python 3.12.16
+openjdk version "21.0.13.1" 2026-11-17
+PASS scripts parse, XML, source manifest. Merged manifest still to check.
+PASS model constants, offline engine declaration and native UI test identifiers.
+PASS extracted SQL on temporary desktop SQLite file, reopen, interrupted turn, cascading delete.
+PASS refused missing local model
+PASS refused HTTP redirect
+PASS refused untrusted redirect
+PASS refused malformed length
+PASS refused wrong digest
+PASS interrupted transfer, resume, cached delivery
+PASS refused incorrect range
+PASS refused wrong prefix
+PASS restart with server ignoring Range
+PASS complete partial file after restart
+PASS refused bad existing model
+PASS no overwrite, no real network or weights
+PASS 6 synthetic APK/ELF checks. No emulator started.
+PASS synthetic policy, network, XML filtering, Cyrillic and marker checks. No device tested.
+PASS package and airplane checks incl. INTERNET, active Ethernet, incomplete output
+PASS synthetic two-turn conversation, context, restart, XML package filtering, evidence, marker matching AIRPLANE_AT_CHECKPOINTS
+PASS synthetic two-turn conversation, context, restart, XML package filtering, evidence, marker matching APP_NO_INTERNET_ONLY
+Synthetic adb responses only. No device/emulator was tested.
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+PASS real Java importer using synthetic bytes, 3 bad replacements refused, production size gate refused dummy
+PASS local preparation tests. NO APK BUILD, DEVICE OR MODEL INFERENCE.
