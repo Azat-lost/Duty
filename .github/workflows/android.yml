@@ -1,11 +1,16 @@
 name: Duty Android
 on:
   workflow_dispatch:
+    inputs:
+      publish_debug:
+        type: boolean
+        default: false
+        description: Save a new private debug prerelease
   push:
     branches: [main]
     paths: ['android/**', 'scripts/**', 'tests/**', '.github/workflows/android.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   debug:
     runs-on: ubuntu-24.04
@@ -21,11 +26,20 @@ jobs:
           python3 -B -I tests/check.py
       - name: Build signed debug APKs and audit permissions
         run: bash scripts/ci-android.sh
-      - name: Save application, test APK and verification records
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: Duty-Android-debug
-          path: dist/android/
-          if-no-files-found: error
-          compression-level: 1
-          retention-days: 3
+      - name: Save a private prerelease for the initial handoff or an explicit manual run
+        if: github.ref == 'refs/heads/main' && (github.run_number == 2 || inputs.publish_debug == true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility -q .visibility)" = PRIVATE
+          cd dist/android
+          sha256sum -c SHA256SUMS.txt
+          zip -q -r Duty-checks.zip verification test SHA256SUMS.txt
+          sha256sum Duty-0.1-debug.apk Duty-checks.zip > SHA256.txt
+          tag="duty-0.1-debug-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Duty 0.1 · Android · сборка $GITHUB_RUN_NUMBER" --prerelease \
+            --notes "Отладочная версия. Устанавливается Duty-0.1-debug.apk. Модель Gemma 4 E2B загружается отдельно через scripts/fetch_model.py. В архиве проверок лежит тестовый APK и результаты сборки. Генерация на устройстве проверяется отдельно." \
+            Duty-0.1-debug.apk SHA256.txt Duty-checks.zip
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[]|[.name,.size,.state])'
