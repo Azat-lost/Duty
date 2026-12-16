@@ -8,7 +8,7 @@ test "$GITHUB_REPOSITORY" = Azat-lost/Duty
   sha256sum -c SHA256.txt
   unzip -q Duty-checks.zip
   sha256sum -c SHA256SUMS.txt
-  test "$(cat verification/source.txt)" = 2dbbabc2834c5a67560c38fe9614a5747870c85f
+  test "$(cat verification/source.txt)" = "$GITHUB_SHA"
   for f in Duty-0.1-debug.apk test/Duty-tests.apk; do
     "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$f"
   done

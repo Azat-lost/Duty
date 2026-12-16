@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/device.yml']
+    paths: ['.github/workflows/device.yml', 'android/**', 'scripts/**']
 permissions:
   contents: read
 jobs:
@@ -30,6 +30,7 @@ jobs:
           python -B -I tests/check.py
           if ($LASTEXITCODE -ne 0) { throw 'Host tests failed' }
   android:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[apk] ')
     runs-on: ubuntu-24.04
     timeout-minutes: 23
     steps:
@@ -67,13 +68,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          tag=duty-0.1-debug-7
-          for i in {1..35}; do
+          tag="duty-0.1-debug-$GITHUB_SHA"
+          for i in {1..50}; do
             rev=$(gh release view "$tag" --json targetCommitish --jq '.targetCommitish' 2>/dev/null || true)
-            if [ "$rev" = '2dbbabc2834c5a67560c38fe9614a5747870c85f' ]; then break; fi
+            if [ "$rev" = "$GITHUB_SHA" ]; then break; fi
             sleep 10
           done
-          test "$rev" = '2dbbabc2834c5a67560c38fe9614a5747870c85f'
+          test "$rev" = "$GITHUB_SHA"
           gh release download "$tag" -D incoming -p Duty-0.1-debug.apk -p Duty-checks.zip -p SHA256.txt
       - name: Install on Android, test chat in airplane mode and inspect Russian output
         run: bash .github/device-ci.sh

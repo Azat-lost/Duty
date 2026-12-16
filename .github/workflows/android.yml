@@ -36,8 +36,8 @@ jobs:
           cd dist/android
           sha256sum -c SHA256SUMS.txt
           zip -q -r Duty-checks.zip verification test SHA256SUMS.txt
-          sha256sum Duty-0.1-debug.apk Duty-checks.zip > SHA256.txt
-          tag="duty-0.1-debug-$GITHUB_RUN_NUMBER"
+          sha256sum Duty-0.1-debug.apk Duty-checks.zip | tee SHA256.txt
+          tag="duty-0.1-debug-$GITHUB_SHA"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Duty 0.1 · Android · сборка $GITHUB_RUN_NUMBER" --prerelease \
             --notes "Отладочная версия. Устанавливается Duty-0.1-debug.apk. Модель Gemma 4 E2B загружается отдельно через scripts/fetch_model.py. В архиве проверок лежит тестовый APK и результаты сборки. Генерация на устройстве проверяется отдельно." \
