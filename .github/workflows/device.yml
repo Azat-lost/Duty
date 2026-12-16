@@ -38,19 +38,25 @@ jobs:
           persist-credentials: false
       - name: Start clean test environment and check model
         id: weights
-        continue-on-error: true
         run: |
           sha256sum --quiet -c SHA256SUMS.txt
           df -h .
           free -h
-          python3 -I scripts/fetch_model.py
-          python3 -I scripts/fetch_model.py --verify-only
+          python3 -u -I scripts/fetch_model.py > "$RUNNER_TEMP/weights.log" 2>&1 &
       - name: Provision disposable Android SDK image
         run: |
           set -eu
           test -e /dev/kvm
           if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          # Reclaim the unused preloaded NDK packages only on this temporary hosted VM.
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          for dir in "$ANDROID_HOME"/ndk/*; do
+            version=$(basename "$dir")
+            if [[ -d "$dir" && "$version" =~ ^[0-9.]+$ ]]; then
+              "$tools/sdkmanager" --uninstall "ndk;$version" </dev/null
+            fi
+          done
           "$tools/sdkmanager" --install emulator 'system-images;android-35;google_apis;x86_64' </dev/null
           echo "$tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"

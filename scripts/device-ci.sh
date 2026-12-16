@@ -28,7 +28,7 @@ name="Duty35_$(openssl rand -hex 5)"
 avdmanager create avd -n "$name" -k 'system-images;android-35;google_apis;x86_64' -d pixel_6 </dev/null
 cfg="$ANDROID_AVD_HOME/$name.avd/config.ini"
 sed -i -E '/^(disk.dataPartition.size|hw.ramSize|hw.lcd.width|hw.lcd.height|hw.lcd.density)[ =]/d' "$cfg"
-printf '\ndisk.dataPartition.size=9G\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1440\nhw.lcd.density=300\n' >> "$cfg"
+printf '\ndisk.dataPartition.size=6G\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1440\nhw.lcd.density=300\n' >> "$cfg"
 adb start-server
 "$ANDROID_HOME/emulator/emulator" -avd "$name" -port 5554 -accel on -cores 2 -memory 5120 -no-window -no-metrics -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none -camera-front none > "$RUNNER_TEMP/guest.log" 2>&1 &
 pid=$!
@@ -36,6 +36,7 @@ serial=emulator-5554
 a() { adb -s "$serial" "$@"; }
 finish() {
   set +e
+  tail -5 "$RUNNER_TEMP/weights.log"
   tail -15 "$RUNNER_TEMP/guest.log"
   if kill -0 "$pid" 2>/dev/null; then
     a logcat -d -s DutyLocal AndroidRuntime libc LiteRT-LM | tail -40
@@ -59,6 +60,10 @@ a emu avd name | grep -Fx "$name"
 a shell getprop ro.build.version.sdk
 a shell df -h /data
 a shell wm dismiss-keyguard
+a shell input keyevent 82
+a shell settings put global window_animation_scale 0
+a shell settings put global transition_animation_scale 0
+a shell settings put global animator_duration_scale 0
 a shell settings put system screen_off_timeout 1500000
 a shell cmd connectivity airplane-mode enable
 a shell svc wifi disable
@@ -71,5 +76,12 @@ a exec-out cat /data/local/tmp/start.xml > "$RUNNER_TEMP/start.xml"
 grep -q 'duty_import' "$RUNNER_TEMP/start.xml"
 echo 'PASS native model picker shown on clean Android'
 a shell am force-stop dev.duty.local
+for i in {1..80}; do
+  test ! -f models/gemma-4-E2B-it.litertlm || break
+  if grep -q '^STOP' "$RUNNER_TEMP/weights.log"; then break; fi
+  if (( i % 6 == 1 )); then tail -1 "$RUNNER_TEMP/weights.log"; fi
+  sleep 5
+done
 python3 -I scripts/fetch_model.py --verify-only
+a shell dumpsys connectivity | grep -i 'active default network' || true
 timeout 780 python3 -B -I scripts/trial.py --serial "$serial" --synthetic-only --update-duty
