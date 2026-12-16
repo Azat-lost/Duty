@@ -28,7 +28,7 @@ name="Duty35_$(openssl rand -hex 5)"
 avdmanager create avd -n "$name" -k 'system-images;android-35;google_apis;x86_64' -d pixel_6 </dev/null
 cfg="$ANDROID_AVD_HOME/$name.avd/config.ini"
 sed -i -E '/^(disk.dataPartition.size|hw.ramSize|hw.lcd.width|hw.lcd.height|hw.lcd.density)[ =]/d' "$cfg"
-printf '\ndisk.dataPartition.size=6G\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1440\nhw.lcd.density=300\n' >> "$cfg"
+printf '\ndisk.dataPartition.size=8G\nhw.ramSize=5120\nhw.lcd.width=720\nhw.lcd.height=1440\nhw.lcd.density=300\n' >> "$cfg"
 adb start-server
 "$ANDROID_HOME/emulator/emulator" -avd "$name" -port 5554 -accel on -cores 2 -memory 5120 -no-window -no-metrics -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none -camera-front none > "$RUNNER_TEMP/guest.log" 2>&1 &
 pid=$!
@@ -39,7 +39,10 @@ finish() {
   tail -5 "$RUNNER_TEMP/weights.log"
   tail -15 "$RUNNER_TEMP/guest.log"
   if kill -0 "$pid" 2>/dev/null; then
-    a logcat -d -s DutyLocal AndroidRuntime libc LiteRT-LM | tail -40
+    a shell df -h /data
+    a shell cat /proc/meminfo | head -6
+    a logcat -d -s DutyLocal AndroidRuntime libc LiteRT-LM | tail -12
+    a logcat -d -v brief | grep -iE 'litert|xnnpack|tflite|flatbuffer|tensor|tokenizer|mediapipe|gemma|dutyLocal|delegate|failed to create engine|llm_engine|inference|cannot allocate' | tail -90
     a shell dumpsys connectivity | grep -i 'active default network'
     a shell dumpsys window | grep 'mCurrentFocus' | head -2
     a shell uiautomator dump /data/local/tmp/duty-final.xml >/dev/null
@@ -98,6 +101,9 @@ done
 python3 -I scripts/fetch_model.py --verify-only
 a shell dumpsys connectivity | grep -i 'active default network' || true
 if ! timeout 620 python3 -u -B -I scripts/trial.py --serial "$serial" --synthetic-only --update-duty; then
+  a logcat -d -v brief | grep -iE 'litert|xnnpack|tflite|flatbuffer|tensor|tokenizer|mediapipe|gemma|dutyLocal|delegate|failed to create engine|llm_engine|inference|cannot allocate' | tail -90 || true
+  app_pid="$(a shell pidof dev.duty.local | tr -d '\r')" || true
+  if [[ "$app_pid" =~ ^[0-9]+$ ]]; then a logcat --pid="$app_pid" -d -v brief | tail -70; fi
   echo "Strict trial incomplete. Independent Russian diagnostic follows if model was transferred."
   if a shell run-as dev.duty.local ls files/model.litertlm; then
     timeout 300 adb -s "$serial" shell am instrument -w -e synthetic yes dev.duty.local.test/dev.duty.local.RussianProbe || true

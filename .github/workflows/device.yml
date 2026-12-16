@@ -43,7 +43,7 @@ jobs:
           df -h .
           free -h
           python3 -u -I scripts/fetch_model.py > "$RUNNER_TEMP/weights.log" 2>&1 &
-      - name: Provision disposable Android SDK image
+      - name: Provision Android image and collect LiteRT diagnostics
         run: |
           set -eu
           test -e /dev/kvm
