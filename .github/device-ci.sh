@@ -50,13 +50,23 @@ finish() {
   find run -name summary.json -exec cat {} \; 2>/dev/null
   return 0
 }
+trap 'echo "CI command failed at line $LINENO" >&2' ERR
 trap finish EXIT
 for i in {1..120}; do
   kill -0 "$pid"
   if [ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
   sleep 3
 done
-a emu avd name | grep -Fx "$name"
+test "$(a shell getprop sys.boot_completed | tr -d '\r')" = 1
+echo "Expected AVD: $name"
+a emu avd name | tee "$RUNNER_TEMP/identity"
+tr -d '\r' < "$RUNNER_TEMP/identity" | grep -Fx "$name"
+for i in {1..30}; do
+  if a shell dumpsys window | grep 'mCurrentFocus' | grep -Eqi 'launcher|nexuslauncher'; then break; fi
+  a shell wm dismiss-keyguard || true
+  sleep 2
+done
+a shell dumpsys window | grep mCurrentFocus || true
 a shell getprop ro.build.version.sdk
 a shell df -h /data
 a shell wm dismiss-keyguard
@@ -70,9 +80,12 @@ a shell svc wifi disable
 a shell svc data disable
 a install -t "$apk"
 a shell am start -W -n dev.duty.local/.MainActivity
-sleep 4
-a shell uiautomator dump /data/local/tmp/start.xml
-a exec-out cat /data/local/tmp/start.xml > "$RUNNER_TEMP/start.xml"
+for i in {1..15}; do
+  sleep 3
+  a shell uiautomator dump /data/local/tmp/start.xml || continue
+  a exec-out cat /data/local/tmp/start.xml > "$RUNNER_TEMP/start.xml" || continue
+  if grep -q duty_import "$RUNNER_TEMP/start.xml"; then break; fi
+done
 grep -q 'duty_import' "$RUNNER_TEMP/start.xml"
 echo 'PASS native model picker shown on clean Android'
 a shell am force-stop dev.duty.local
@@ -84,4 +97,10 @@ for i in {1..80}; do
 done
 python3 -I scripts/fetch_model.py --verify-only
 a shell dumpsys connectivity | grep -i 'active default network' || true
-timeout 780 python3 -B -I scripts/trial.py --serial "$serial" --synthetic-only --update-duty
+if ! timeout 620 python3 -u -B -I scripts/trial.py --serial "$serial" --synthetic-only --update-duty; then
+  echo "Strict trial incomplete. Independent Russian diagnostic follows if model was transferred."
+  if a shell run-as dev.duty.local ls files/model.litertlm; then
+    timeout 300 adb -s "$serial" shell am instrument -w -e synthetic yes dev.duty.local.test/dev.duty.local.RussianProbe || true
+  fi
+  exit 1
+fi

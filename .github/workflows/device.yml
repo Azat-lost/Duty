@@ -76,4 +76,4 @@ jobs:
           test "$rev" = 'de9143b22c3bac0036ace231f71cd71266b9a7e3'
           gh release download "$tag" -D incoming -p Duty-0.1-debug.apk -p Duty-checks.zip -p SHA256.txt
       - name: Install on Android, test chat in airplane mode and inspect Russian output
-        run: bash scripts/device-ci.sh
+        run: bash .github/device-ci.sh
