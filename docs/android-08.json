@@ -1,0 +1,105 @@
+{
+  "run": "https://github.com/Azat-lost/Duty/actions/runs/49916307871/job/153842825572",
+  "build": "https://github.com/Azat-lost/Duty/actions/runs/49916308209",
+  "revision": "d292aad2f34ff7660265aed565a859933342c447",
+  "summary": {
+    "chat": "PASS_AIRPLANE_CHECKPOINTS",
+    "russian": "DUTY_RUSSIAN_OK",
+    "device_kind": "AVD",
+    "abi": "x86_64",
+    "sdk": "35",
+    "model_sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+    "apk_sha256": "57f837eb5cf0cb50b078c6893c65afe74c50d181a33e444541d4dd2716aba7cf",
+    "probe_sha256": "612a626b199cc5b5612ac085507b8b010cebfedce79a7bacbe3c5e93c07010c8",
+    "timestamp": "2026-12-16T22:09:13.125713+00:00"
+  },
+  "events": [
+    {
+      "seconds": 0.1,
+      "event": "network_checked",
+      "phase": "before",
+      "scope": "AIRPLANE_AT_CHECKPOINTS"
+    },
+    {
+      "seconds": 36.49,
+      "event": "empty_chat_ready"
+    },
+    {
+      "seconds": 57.17,
+      "event": "network_checked",
+      "phase": "first",
+      "scope": "AIRPLANE_AT_CHECKPOINTS"
+    },
+    {
+      "seconds": 57.55,
+      "event": "captured",
+      "phase": "first",
+      "png_sha256": "3f43c1904e4659f0ec8b7d56e9ca571824d0145d35e58dffd15022a9cb728403"
+    },
+    {
+      "seconds": 57.55,
+      "event": "first_answer_checked",
+      "code": "38606"
+    },
+    {
+      "seconds": 78.06,
+      "event": "network_checked",
+      "phase": "second",
+      "scope": "AIRPLANE_AT_CHECKPOINTS"
+    },
+    {
+      "seconds": 78.42,
+      "event": "captured",
+      "phase": "second",
+      "png_sha256": "1a723abef46dd3c6147eb9f7ff2bd5d20211ac65eccec607ff9f93a50101da95"
+    },
+    {
+      "seconds": 78.42,
+      "event": "context_checked",
+      "second": "55072"
+    },
+    {
+      "seconds": 79.59,
+      "event": "process_stopped"
+    },
+    {
+      "seconds": 106.77,
+      "event": "network_checked",
+      "phase": "restart",
+      "scope": "AIRPLANE_AT_CHECKPOINTS"
+    },
+    {
+      "seconds": 107.14,
+      "event": "captured",
+      "phase": "restart",
+      "png_sha256": "941eca726212810e0f1cfc914e919c4ce5c3e958aafe5d41cfb2e1552841d280"
+    },
+    {
+      "seconds": 107.14,
+      "event": "saved_dialog_checked"
+    },
+    {
+      "seconds": 107.14,
+      "event": "complete",
+      "status": "PASS_AIRPLANE_CHECKPOINTS"
+    }
+  ],
+  "instrumentation": [
+    "INSTRUMENTATION_RESULT: coffee_answer=Река, утренний пар, кофе и тишина. Выбор отражает природную красоту и атмосферу спокойного отдыха.",
+    "INSTRUMENTATION_RESULT: coffee_elapsed_ms=10074",
+    "INSTRUMENTATION_RESULT: coffee_question=Придумай название для кофейни у реки из четырёх слов и кратко объясни выбор.",
+    "INSTRUMENTATION_RESULT: marker_answer=Приветствую! 73045",
+    "INSTRUMENTATION_RESULT: marker_elapsed_ms=8327",
+    "INSTRUMENTATION_RESULT: marker_question=Придумай короткое приветствие на русском языке. В конце напиши код 73045",
+    "INSTRUMENTATION_RESULT: result=DUTY_RUSSIAN_OK",
+    "INSTRUMENTATION_RESULT: review=Inspect coffee_answer and short_answer for meaning.",
+    "INSTRUMENTATION_RESULT: short_answer=Речная чаша.",
+    "INSTRUMENTATION_RESULT: short_elapsed_ms=4529",
+    "INSTRUMENTATION_RESULT: short_question=Сократи его до двух слов. Напиши только новое название.",
+    "INSTRUMENTATION_CODE: -1"
+  ],
+  "cleanup": [
+    "ERROR: could not get idle state.",
+    "xml.etree.ElementTree.ParseError: syntax error: line 1, column 0"
+  ]
+}
