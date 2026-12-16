@@ -67,13 +67,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          tag=duty-0.1-debug-2
+          tag=duty-0.1-debug-7
           for i in {1..35}; do
             rev=$(gh release view "$tag" --json targetCommitish --jq '.targetCommitish' 2>/dev/null || true)
-            if [ "$rev" = 'de9143b22c3bac0036ace231f71cd71266b9a7e3' ]; then break; fi
+            if [ "$rev" = '2dbbabc2834c5a67560c38fe9614a5747870c85f' ]; then break; fi
             sleep 10
           done
-          test "$rev" = 'de9143b22c3bac0036ace231f71cd71266b9a7e3'
+          test "$rev" = '2dbbabc2834c5a67560c38fe9614a5747870c85f'
           gh release download "$tag" -D incoming -p Duty-0.1-debug.apk -p Duty-checks.zip -p SHA256.txt
       - name: Install on Android, test chat in airplane mode and inspect Russian output
         run: bash .github/device-ci.sh
